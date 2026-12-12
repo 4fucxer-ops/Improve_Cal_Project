@@ -345,9 +345,139 @@
         gap: 1.2rem;
       }
     }
+
+    /* ========== LOGIN OVERLAY ========== */
+    #login-overlay {
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(145deg, #063a52 0%, #0b6e99 50%, #084d6b 100%);
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+    }
+
+    #login-overlay.hidden {
+      display: none;
+    }
+
+    .login-box {
+      background: #fff;
+      border-radius: 18px;
+      padding: 2rem 2rem 1.8rem;
+      width: 100%;
+      max-width: 400px;
+      box-shadow: 0 25px 50px rgba(0,0,0,0.3);
+      text-align: center;
+    }
+
+    .login-box img {
+      height: 170px;
+      width: auto;
+      max-width: 200px;
+      margin-bottom: 1rem;
+      border-radius: 12px;
+      object-fit: contain;
+    }
+
+    .login-box h2 {
+      font-size: 1.35rem;
+      color: var(--primary-dark);
+      margin-bottom: 0.25rem;
+      font-weight: 700;
+    }
+
+    .login-box .login-sub {
+      font-size: 0.9rem;
+      color: var(--text-light);
+      margin-bottom: 1.5rem;
+    }
+
+    .login-box label {
+      display: block;
+      text-align: left;
+      font-size: 0.88rem;
+      font-weight: 500;
+      color: var(--text);
+      margin-bottom: 0.3rem;
+    }
+
+    .login-box input {
+      width: 100%;
+      padding: 0.7rem 0.9rem;
+      border: 1.5px solid #d0dce5;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 1rem;
+      margin-bottom: 1rem;
+      transition: border-color 0.2s;
+    }
+
+    .login-box input:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(11, 110, 153, 0.15);
+    }
+
+    .login-box button {
+      width: 100%;
+      padding: 0.85rem;
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 1.05rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      margin-top: 0.3rem;
+    }
+
+    .login-box button:hover {
+      background: linear-gradient(135deg, var(--primary-dark) 0%, #063a52 100%);
+      transform: translateY(-1px);
+    }
+
+    .login-error {
+      color: #c0392b;
+      font-size: 0.88rem;
+      margin-top: 0.8rem;
+      min-height: 1.2em;
+      font-weight: 500;
+    }
+
+    .login-note {
+      margin-top: 1.2rem;
+      font-size: 0.78rem;
+      color: #888;
+    }
+
+    body.locked > :not(#login-overlay) {
+      display: none !important;
+    }
   </style>
 </head>
-<body>
+<body class="locked">
+
+  <!-- LOGIN OVERLAY -->
+  <div id="login-overlay">
+    <div class="login-box">
+      <img id="login-logo" alt="ฝ่ายปรับปรุงบำรุงรักษา" />
+      <h2>Improve_Cal_Project</h2>
+      <p class="login-sub">เข้าสู่ระบบ · ใช้ภายในหน่วยงานเท่านั้น</p>
+      <form id="login-form" autocomplete="on">
+        <label for="username">Username</label>
+        <input type="text" id="username" name="username" placeholder="ชื่อผู้ใช้" required autofocus />
+        <label for="password">Password</label>
+        <input type="password" id="password" name="password" placeholder="รหัสผ่าน" required />
+        <button type="submit">เข้าสู่ระบบ</button>
+        <div class="login-error" id="login-error"></div>
+      </form>
+      <p class="login-note">ฝ่ายปรับปรุงบำรุงรักษา · ส่วนบริหารจัดการน้ำ สชป.8</p>
+    </div>
+  </div>
 
   <!-- HEADER -->
   <header class="header">
@@ -489,6 +619,51 @@
       <span style="font-size:0.82rem; opacity:0.85;">อ้างอิงข้อมูลกรมชลประทาน / สนทช. / รัตนา (2542) · ใช้ภายในหน่วยงานเท่านั้น</span>
     </p>
   </footer>
+
+  <script>
+    // ========== ตั้งค่า Username / Password ที่นี่ ==========
+    const VALID_USERS = {
+      "improve69": "cardoortalk",      // ตัวอย่างหลัก
+      "admin": "Admin@Sopp8"       // สำรอง
+    };
+    // ========================================================
+
+    const overlay = document.getElementById('login-overlay');
+    const form = document.getElementById('login-form');
+    const errorEl = document.getElementById('login-error');
+    const loginLogo = document.getElementById('login-logo');
+
+    // ใช้โลโก้เดียวกับ header
+    const headerLogo = document.querySelector('.header-logo img');
+    if (headerLogo && loginLogo) {
+      loginLogo.src = headerLogo.src;
+    }
+
+    // จำสถานะ login ใน session (ปิดแท็บแล้วต้อง login ใหม่)
+    if (sessionStorage.getItem('improve_cal_auth') === 'ok') {
+      unlock();
+    }
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      const user = document.getElementById('username').value.trim();
+      const pass = document.getElementById('password').value;
+
+      if (VALID_USERS[user] && VALID_USERS[user] === pass) {
+        sessionStorage.setItem('improve_cal_auth', 'ok');
+        unlock();
+      } else {
+        errorEl.textContent = 'Username หรือ Password ไม่ถูกต้อง';
+        document.getElementById('password').value = '';
+        document.getElementById('password').focus();
+      }
+    });
+
+    function unlock() {
+      document.body.classList.remove('locked');
+      overlay.classList.add('hidden');
+    }
+  </script>
 
 </body>
 </html>
